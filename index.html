@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>界园藏品属性计算器</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07111f;
+        --panel: rgba(10, 20, 35, 0.92);
+        --panel-soft: rgba(16, 32, 51, 0.9);
+        --line: rgba(125, 170, 214, 0.22);
+        --text: #eff7ff;
+        --muted: #8db0cc;
+        --accent: #d8a44b;
+        --accent-2: #5ec0b4;
+        --danger: #d4776a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at top, rgba(216, 164, 75, 0.16), transparent 30%),
+          radial-gradient(circle at bottom right, rgba(94, 192, 180, 0.18), transparent 28%),
+          linear-gradient(180deg, #07111f, #0c1728 55%, #08111d);
+        color: var(--text);
+      }
+
+      .container {
+        width: min(1200px, calc(100% - 32px));
+        margin: 28px auto 40px;
+      }
+
+      .hero {
+        margin-bottom: 18px;
+        padding: 24px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: linear-gradient(135deg, rgba(216, 164, 75, 0.08), rgba(7, 17, 31, 0.9));
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(28px, 4vw, 42px);
+        letter-spacing: 0.04em;
+      }
+
+      .subtitle {
+        margin-top: 10px;
+        max-width: 720px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 18px;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--panel);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 16px 42px rgba(0, 0, 0, 0.2);
+      }
+
+      .panel-body {
+        padding: 18px;
+      }
+
+      .panel h2 {
+        font-size: 18px;
+        margin-bottom: 14px;
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .field label {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 11px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(141, 176, 204, 0.2);
+        background: rgba(4, 10, 18, 0.78);
+        color: var(--text);
+      }
+
+      input::placeholder {
+        color: #6887a2;
+      }
+
+      .button-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        padding: 10px 14px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--accent), #f0c774);
+        color: #1b1409;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button.secondary {
+        background: rgba(94, 192, 180, 0.14);
+        color: var(--text);
+        border: 1px solid rgba(94, 192, 180, 0.25);
+      }
+
+      .metrics {
+        display: grid;
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .metric {
+        padding: 14px;
+        border-radius: 16px;
+        background: var(--panel-soft);
+        border: 1px solid rgba(141, 176, 204, 0.12);
+      }
+
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
+
+      .metric strong {
+        font-size: 24px;
+        color: #fff3d7;
+      }
+
+      .legend {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 180px 160px;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .status {
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(94, 192, 180, 0.1);
+        color: #cdeee8;
+        font-size: 13px;
+      }
+
+      .status.error {
+        background: rgba(212, 119, 106, 0.12);
+        color: #ffd3cd;
+      }
+
+      .relic-list {
+        max-height: 72vh;
+        overflow: auto;
+        display: grid;
+        gap: 10px;
+      }
+
+      .relic-item {
+        padding: 14px;
+        border-radius: 16px;
+        border: 1px solid rgba(141, 176, 204, 0.12);
+        background: rgba(10, 19, 33, 0.82);
+      }
+
+      .relic-item.disabled {
+        opacity: 0.58;
+      }
+
+      .relic-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: flex-start;
+      }
+
+      .relic-name {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+
+      .relic-name input {
+        width: auto;
+        margin-top: 3px;
+      }
+
+      .meta {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        color: #dbeaf6;
+        background: rgba(94, 192, 180, 0.14);
+        border: 1px solid rgba(94, 192, 180, 0.18);
+      }
+
+      .tag.warn {
+        color: #ffe9c2;
+        background: rgba(216, 164, 75, 0.12);
+        border-color: rgba(216, 164, 75, 0.2);
+      }
+
+      .tag.mute {
+        color: #b7cade;
+        background: rgba(141, 176, 204, 0.08);
+        border-color: rgba(141, 176, 204, 0.14);
+      }
+
+      .relic-desc {
+        margin-top: 10px;
+        color: var(--muted);
+        line-height: 1.7;
+        font-size: 13px;
+      }
+
+      .relic-stack {
+        display: grid;
+        gap: 8px;
+        width: 92px;
+      }
+
+      .relic-stack label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .empty {
+        padding: 28px 14px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      @media (max-width: 980px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .toolbar {
+          grid-template-columns: 1fr;
+        }
+
+        .relic-head {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <section class="hero">
+        <h1>界园藏品属性计算器</h1>
+        <p class="subtitle">
+          直接读取 <code>界园藏品.json</code>。页面会从藏品“效果”中解析可量化的攻击力、防御力、生命值、法术抗性增益，按目标单位类型筛选后参与计算；条件型描述会保留在卡片里，方便你自己判断是否勾选。
+        </p>
+      </section>
+
+      <section class="layout">
+        <aside class="panel">
+          <div class="panel-body">
+            <h2>计算参数</h2>
+
+            <div class="field">
+              <label for="baseAttack">基础攻击力</label>
+              <input id="baseAttack" type="number" min="0" step="1" value="1000" />
+            </div>
+
+            <div class="field">
+              <label for="baseDefense">基础防御力</label>
+              <input id="baseDefense" type="number" min="0" step="1" value="500" />
+            </div>
+
+            <div class="field">
+              <label for="baseHp">基础生命值</label>
+              <input id="baseHp" type="number" min="0" step="1" value="3000" />
+            </div>
+
+            <div class="field">
+              <label for="baseResist">基础法术抗性</label>
+              <input id="baseResist" type="number" step="1" value="0" />
+            </div>
+
+            <div class="field">
+              <label for="enemyBaseAttack">敌方基础攻击力</label>
+              <input id="enemyBaseAttack" type="number" min="0" step="1" value="1000" />
+            </div>
+
+            <div class="field">
+              <label for="enemyBaseDefense">敌方基础防御力</label>
+              <input id="enemyBaseDefense" type="number" min="0" step="1" value="500" />
+            </div>
+
+            <div class="field">
+              <label for="enemyBaseHp">敌方基础生命值</label>
+              <input id="enemyBaseHp" type="number" min="0" step="1" value="10000" />
+            </div>
+
+            <div class="field">
+              <label for="targetType">目标单位类型</label>
+              <select id="targetType">
+                <option value="all">全部干员 / 通用</option>
+                <option value="melee">近战</option>
+                <option value="ranged">远程</option>
+                <option value="vanguard">先锋</option>
+                <option value="guard">近卫</option>
+                <option value="defender">重装</option>
+                <option value="sniper">狙击</option>
+                <option value="caster">术师</option>
+                <option value="medic">医疗</option>
+                <option value="supporter">辅助</option>
+                <option value="specialist">特种</option>
+                <option value="summon">召唤物</option>
+                <option value="candleholder">伺烛客</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="searchInput">藏品搜索</label>
+              <input id="searchInput" type="search" placeholder="按名称、效果、分类筛选" />
+            </div>
+
+            <div class="button-row">
+              <button id="recalcBtn">重新计算</button>
+              <button id="clearBtn" class="secondary">清空选择</button>
+            </div>
+
+            <div class="metrics">
+              <div class="metric">
+                <span>攻击力局外加成</span>
+                <strong id="attackOutside">0</strong>
+              </div>
+              <div class="metric">
+                <span>攻击力局内加成</span>
+                <strong id="attackInside">0</strong>
+              </div>
+              <div class="metric">
+                <span>最终攻击力</span>
+                <strong id="finalAttack">1000</strong>
+              </div>
+              <div class="metric">
+                <span>防御力局外加成</span>
+                <strong id="defenseOutside">0</strong>
+              </div>
+              <div class="metric">
+                <span>防御力局内加成</span>
+                <strong id="defenseInside">0</strong>
+              </div>
+              <div class="metric">
+                <span>最终防御力</span>
+                <strong id="finalDefense">500</strong>
+              </div>
+              <div class="metric">
+                <span>生命值局外加成</span>
+                <strong id="hpOutside">0</strong>
+              </div>
+              <div class="metric">
+                <span>生命值局内加成</span>
+                <strong id="hpInside">0</strong>
+              </div>
+              <div class="metric">
+                <span>最终生命值</span>
+                <strong id="finalHp">3000</strong>
+              </div>
+              <div class="metric">
+                <span>法术抗性局外加成</span>
+                <strong id="resistOutside">0</strong>
+              </div>
+              <div class="metric">
+                <span>法术抗性局内加成</span>
+                <strong id="resistInside">0</strong>
+              </div>
+              <div class="metric">
+                <span>最终法术抗性</span>
+                <strong id="finalResist">0</strong>
+              </div>
+              <div class="metric">
+                <span>敌方攻击力增益</span>
+                <strong id="enemyAttackModifier">0%</strong>
+              </div>
+              <div class="metric">
+                <span>敌方最终攻击力</span>
+                <strong id="enemyFinalAttack">1000</strong>
+              </div>
+              <div class="metric">
+                <span>敌方防御力增益</span>
+                <strong id="enemyDefenseModifier">0%</strong>
+              </div>
+              <div class="metric">
+                <span>敌方最终防御力</span>
+                <strong id="enemyFinalDefense">500</strong>
+              </div>
+              <div class="metric">
+                <span>敌方生命值增益</span>
+                <strong id="enemyHpModifier">0%</strong>
+              </div>
+              <div class="metric">
+                <span>敌方最终生命值</span>
+                <strong id="enemyFinalHp">10000</strong>
+              </div>
+              <div class="metric">
+                <span>物理易伤乘区</span>
+                <strong id="enemyPhysicalTaken">0%</strong>
+              </div>
+              <div class="metric">
+                <span>法术易伤乘区</span>
+                <strong id="enemyMagicTaken">0%</strong>
+              </div>
+              <div class="metric">
+                <span>真实易伤乘区</span>
+                <strong id="enemyPureTaken">0%</strong>
+              </div>
+              <div class="metric">
+                <span>额外易伤乘区</span>
+                <strong id="enemyExtraTaken">0%</strong>
+              </div>
+            </div>
+
+            <p class="legend" id="summaryText">
+              计算公式：最终属性 = 基础属性 × (1 + 百分比加成) + 固定值加成。法术抗性同时展示固定值和百分比描述，默认按数值直接相加。
+            </p>
+          </div>
+        </aside>
+
+        <section class="panel">
+          <div class="panel-body">
+            <h2>藏品列表</h2>
+            <div id="loadStatus" class="status">正在载入界园藏品数据...</div>
+
+            <div class="toolbar">
+              <input id="quickFilter" type="search" placeholder="快速搜索" />
+              <select id="scopeFilter">
+                <option value="all">显示全部藏品</option>
+                <option value="supported">只看可解析属性增益</option>
+                <option value="selected">只看已勾选藏品</option>
+              </select>
+              <select id="categoryFilter">
+                <option value="all">全部分类</option>
+              </select>
+            </div>
+
+            <div id="relicList" class="relic-list"></div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
